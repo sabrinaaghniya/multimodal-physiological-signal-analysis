@@ -51,9 +51,9 @@ def evaluate_random_forest(file_path, feature_cols, label_col, dataset_name):
     }
 
     for label in ["High", "Medium", "Low"]:
-        result[f"{label}_Precision"] = report[label]["precision"]
-        result[f"{label}_Recall"] = report[label]["recall"]
-        result[f"{label}_F1"] = report[label]["f1-score"]
+        result[f"Precision ({label})"] = report[label]["precision"]
+        result[f"Recall ({label})"] = report[label]["recall"]
+        result[f"F1-score ({label})"] = report[label]["f1-score"]
 
     return result
 
