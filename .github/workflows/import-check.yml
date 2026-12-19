@@ -1,0 +1,35 @@
+
+name: Python Import Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  import-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        run: |
+          curl -L --fail \
+            https://codeload.github.com/sabrinaaghniya/multimodal-physiological-signal-analysis/zip/${{ github.sha }} \
+            -o source.zip
+          unzip source.zip
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r multimodal-physiological-signal-analysis-*/requirements.txt
+
+      - name: Check project imports
+        run: |
+          cd multimodal-physiological-signal-analysis-*
+          python -c "import numpy, pandas, scipy, sklearn, xgboost, neurokit2, matplotlib, seaborn"
