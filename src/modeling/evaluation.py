@@ -13,6 +13,20 @@ RESULT_FILES = {
     "XGBoost": "xgboost_results.csv"
 }
 
+REQUIRED_COLUMNS = [
+    "Dataset",
+    "Accuracy",
+    "Precision (High)",
+    "Recall (High)",
+    "F1-score (High)",
+    "Precision (Medium)",
+    "Recall (Medium)",
+    "F1-score (Medium)",
+    "Precision (Low)",
+    "Recall (Low)",
+    "F1-score (Low)"
+]
+
 
 def load_results(results_dir):
     results_dir = Path(results_dir)
@@ -22,41 +36,49 @@ def load_results(results_dir):
         file_path = results_dir / file_name
 
         if not file_path.exists():
-            print(f"Warning: {file_name} not found. Skipping.")
-            continue
+            raise FileNotFoundError(
+                f"Result file not found: {file_path}"
+            )
 
         df = pd.read_csv(file_path)
+
+        missing_columns = [
+            col for col in REQUIRED_COLUMNS
+            if col not in df.columns
+        ]
+
+        if missing_columns:
+            raise ValueError(
+                f"{file_name} is missing columns: {missing_columns}"
+            )
+
         df["Algorithm"] = model_name
         all_results.append(df)
-
-    if not all_results:
-        raise FileNotFoundError(
-            "No result files were found in the specified directory."
-        )
 
     return pd.concat(all_results, ignore_index=True)
 
 
 def compare_results(results):
-    metric_cols = [
-        "Accuracy",
-        "Precision (High)",
-        "Recall (High)",
-        "F1-score (High)",
-        "Precision (Medium)",
-        "Recall (Medium)",
-        "F1-score (Medium)",
-        "Precision (Low)",
-        "Recall (Low)",
-        "F1-score (Low)"
-    ]
+    expected_datasets = {
+        "ECG+EDA_HR2",
+        "ECG+EDA+RSP_HR2",
+        "ECG+EDA_EDA2",
+        "ECG+EDA+RSP_EDA2"
+    }
 
-    available_metrics = [
-        col for col in metric_cols if col in results.columns
-    ]
+    for algorithm, group in results.groupby("Algorithm"):
+        actual_datasets = set(group["Dataset"])
+
+        if actual_datasets != expected_datasets:
+            raise ValueError(
+                f"Dataset mismatch in {algorithm}. "
+                f"Expected: {expected_datasets}, "
+                f"Found: {actual_datasets}"
+            )
 
     comparison = results[
-        ["Dataset", "Algorithm"] + available_metrics
+        ["Dataset", "Algorithm"] +
+        [col for col in REQUIRED_COLUMNS if col != "Dataset"]
     ]
 
     return comparison.sort_values(
