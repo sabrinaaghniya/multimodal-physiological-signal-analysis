@@ -12,14 +12,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        env:
-          GIT_CONFIG_COUNT: 1
-          GIT_CONFIG_KEY_0: protocol.version
-          GIT_CONFIG_VALUE_0: 1
-        with:
-          ref: main
+      - name: Download repository
+        run: |
+          curl -L --fail \
+            https://codeload.github.com/sabrinaaghniya/multimodal-physiological-signal-analysis/zip/${{ github.sha }} \
+            -o source.zip
+          unzip source.zip
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -27,4 +25,5 @@ jobs:
           python-version: "3.11"
 
       - name: Check Python syntax
-        run: python -m compileall -q src
+        run: |
+          python -m compileall -q multimodal-physiological-signal-analysis-*/src
