@@ -36,13 +36,9 @@ def plot_f1_score(df, output_dir):
         "F1-score (Low)"
     ]
 
-    available_columns = [
-        col for col in f1_columns if col in df.columns
-    ]
-
     melted = df.melt(
         id_vars=["Dataset", "Algorithm"],
-        value_vars=available_columns,
+        value_vars=f1_columns,
         var_name="Class",
         value_name="F1-score"
     )
@@ -51,25 +47,29 @@ def plot_f1_score(df, output_dir):
         "F1-score ", "", regex=False
     )
 
-    plt.figure(figsize=(14, 7))
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
 
-    sns.barplot(
-        data=melted,
-        x="Dataset",
-        y="F1-score",
-        hue="Algorithm",
-        errorbar=None,
-        col=None
-    )
+    for ax, class_name in zip(axes, ["High", "Medium", "Low"]):
+        class_data = melted[melted["Class"] == f"({class_name})"]
 
-    plt.title("F1-score Comparison Across Classification Models")
-    plt.xlabel("Dataset")
-    plt.ylabel("F1-score")
-    plt.xticks(rotation=20, ha="right")
-    plt.ylim(0, 1)
-    plt.legend(title="Algorithm")
+        sns.barplot(
+            data=class_data,
+            x="Dataset",
+            y="F1-score",
+            hue="Algorithm",
+            ax=ax
+        )
+
+        ax.set_title(f"F1-score: {class_name}")
+        ax.set_xlabel("Dataset")
+        ax.set_ylabel("F1-score")
+        ax.set_ylim(0, 1)
+        ax.tick_params(axis="x", rotation=25)
+
+        if ax != axes[0] and ax.get_legend() is not None:
+            ax.get_legend().remove()
+
     plt.tight_layout()
-
     plt.savefig(output_dir / "f1_score_comparison.png", dpi=300)
     plt.close()
 
@@ -82,16 +82,12 @@ def plot_heatmap(df, output_dir):
         "F1-score (Low)"
     ]
 
-    available_metrics = [
-        col for col in metrics if col in df.columns
-    ]
-
     heatmap_data = df.copy()
     heatmap_data["Model"] = (
         heatmap_data["Algorithm"] + " - " + heatmap_data["Dataset"]
     )
 
-    heatmap_data = heatmap_data.set_index("Model")[available_metrics]
+    heatmap_data = heatmap_data.set_index("Model")[metrics]
 
     plt.figure(figsize=(10, 12))
 
@@ -117,7 +113,14 @@ def main(input_file, output_dir):
 
     df = pd.read_csv(input_file)
 
-    required_columns = ["Dataset", "Algorithm", "Accuracy"]
+    required_columns = [
+        "Dataset",
+        "Algorithm",
+        "Accuracy",
+        "F1-score (High)",
+        "F1-score (Medium)",
+        "F1-score (Low)"
+    ]
 
     missing_columns = [
         col for col in required_columns if col not in df.columns
